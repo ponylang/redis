@@ -44,7 +44,12 @@ interface _SessionState
   fun ref flush_send_buffer(s: Session ref)
 
 // Trait composition
-trait _ClosedState is _SessionState
+//
+// These traits don't inherit `_SessionState`. Each one has bodies for only some
+// of its methods, so a class that combines two would get the same method both
+// with and without a body, which is an error. The classes provide
+// `_SessionState` structurally.
+trait _ClosedState
   """
   Terminal state mixin. All operations are either illegal (protocol
   anomaly), no-ops (already closed), or error-delivering (execute).
@@ -81,7 +86,7 @@ trait _ClosedState is _SessionState
       _IllegalState()
     end
 
-trait _ConnectedState is _SessionState
+trait _ConnectedState
   """
   Mixin for states that have a readbuf and process incoming data.
   Connected states are not connectable — receiving a connect event
@@ -105,7 +110,7 @@ trait _ConnectedState is _SessionState
   fun ref readbuf(): Reader
   fun notify(): SessionStatusNotify
 
-trait _NotReadyForCommands is _SessionState
+trait _NotReadyForCommands
   """
   Mixin for states that reject command execution because the session
   is not yet ready.
@@ -117,7 +122,7 @@ trait _NotReadyForCommands is _SessionState
   =>
     receiver.redis_command_failed(s, command, SessionNotReady)
 
-trait _NotSubscribed is _SessionState
+trait _NotSubscribed
   """
   Mixin for states where pub/sub operations are no-ops and push messages
   are silently dropped. Subscribe and psubscribe are silently ignored
@@ -152,7 +157,7 @@ trait _NotSubscribed is _SessionState
   fun ref punsubscribe(s: Session ref, patterns: Array[String] val) =>
     None
 
-trait _NotThrottleable is _SessionState
+trait _NotThrottleable
   """
   Mixin for states where backpressure events are no-ops. States that don't
   send user commands (pre-ready states, closed state) ignore throttle and
